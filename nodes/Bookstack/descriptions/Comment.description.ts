@@ -119,8 +119,7 @@ export const commentFields: INodeProperties[] = [
 				name: 'archived',
 				type: 'boolean',
 				default: false,
-				description:
-					'Whether to archive the comment (only for top-level comments)',
+				description: 'Whether to archive the comment (only for top-level comments)',
 			},
 		],
 	},
