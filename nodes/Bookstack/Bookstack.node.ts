@@ -18,6 +18,8 @@ import { commentOperations, commentFields } from './descriptions/Comment.descrip
 import { globalOperations, globalFields } from './descriptions/Global.description';
 import { imageOperations, imageFields } from './descriptions/Image.description';
 import { attachmentOperations, attachmentFields } from './descriptions/Attachment.description';
+import { roleOperations, roleFields } from './descriptions/Role.description';
+import { userOperations, userFields } from './descriptions/User.description';
 import { exportFields } from './descriptions/Export.description';
 import { resourceProperty, versionCheckProperty } from './descriptions/ResourceProperty';
 import {
@@ -34,6 +36,7 @@ import {
 	isExportFormat,
 	isExportResource,
 } from './utils/exportHelpers';
+import { assertRequiredFields, buildUserRoleBody, parseSingleId } from './utils/userRoleHelpers';
 import { IBookstackFilters } from './types/BookstackTypes';
 
 type SearchItemMinimal = IDataObject;
@@ -76,6 +79,10 @@ export class Bookstack implements INodeType {
 			...globalFields,
 			...imageOperations,
 			...imageFields,
+			...roleOperations,
+			...roleFields,
+			...userOperations,
+			...userFields,
 			...exportFields,
 			versionCheckProperty,
 		],
@@ -89,6 +96,13 @@ export class Bookstack implements INodeType {
 		chapter: 'chapters',
 		comment: 'comments',
 		image: 'image-gallery',
+		role: 'roles',
+		user: 'users',
+	};
+
+	private readonly userRoleRequiredFields: Record<string, string[]> = {
+		role: ['display_name'],
+		user: ['name', 'email'],
 	};
 
 	private readonly resourceFields: Record<string, string[]> = {
@@ -622,6 +636,56 @@ export class Bookstack implements INodeType {
 		);
 	}
 
+	private async handleCreateUserRoleOperation(
+		context: IExecuteFunctions,
+		resource: string,
+		endpoint: string,
+		itemIndex: number,
+	) {
+		const fields: IDataObject = {};
+		for (const field of this.userRoleRequiredFields[resource]) {
+			fields[field] = context.getNodeParameter(field, itemIndex);
+		}
+		assertRequiredFields(fields, this.userRoleRequiredFields[resource]);
+		const additionalFields = context.getNodeParameter(
+			'additionalFields',
+			itemIndex,
+			{},
+		) as IDataObject;
+		const body = buildUserRoleBody(resource as 'user' | 'role', {
+			...fields,
+			...additionalFields,
+		});
+
+		return await bookstackApiRequest.call(context, 'POST', `/${endpoint}`, body, {});
+	}
+
+	private async handleUpdateUserRoleOperation(
+		context: IExecuteFunctions,
+		resource: string,
+		endpoint: string,
+		itemIndex: number,
+	) {
+		const id = context.getNodeParameter('id', itemIndex) as string;
+		const updateFields = context.getNodeParameter('updateFields', itemIndex, {}) as IDataObject;
+		const body = buildUserRoleBody(resource as 'user' | 'role', updateFields);
+
+		return await bookstackApiRequest.call(context, 'PUT', `/${endpoint}/${id}`, body, {});
+	}
+
+	private async handleDeleteUserOperation(context: IExecuteFunctions, itemIndex: number) {
+		const id = context.getNodeParameter('id', itemIndex) as string;
+		const migrateTo = context.getNodeParameter('migrate_ownership_id', itemIndex, '') as string;
+
+		const body: IDataObject = {};
+		const migrateOwnershipId = parseSingleId(migrateTo, 'Migrate Ownership To');
+		if (migrateOwnershipId !== undefined) {
+			body.migrate_ownership_id = migrateOwnershipId;
+		}
+
+		return await bookstackApiRequest.call(context, 'DELETE', `/users/${id}`, body, {});
+	}
+
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
 		const items = this.getInputData();
 		const returnData: INodeExecutionData[] = [];
@@ -742,6 +806,47 @@ export class Bookstack implements INodeType {
 						case 'export':
 							returnData.push(await nodeInstance.handleExportOperation(this, resource, i));
 							continue;
+					}
+				} else if (resource === 'user' || resource === 'role') {
+					const endpoint = nodeInstance.resourceEndpoints[resource];
+
+					switch (operation) {
+						case 'getAll':
+							responseData = (await nodeInstance.handleGetAllOperation(
+								this,
+								endpoint,
+								i,
+							)) as IDataObject[];
+							break;
+						case 'get':
+							responseData = (await nodeInstance.handleGetOperation(
+								this,
+								endpoint,
+								i,
+							)) as IDataObject;
+							break;
+						case 'create':
+							responseData = (await nodeInstance.handleCreateUserRoleOperation(
+								this,
+								resource,
+								endpoint,
+								i,
+							)) as IDataObject;
+							break;
+						case 'update':
+							responseData = (await nodeInstance.handleUpdateUserRoleOperation(
+								this,
+								resource,
+								endpoint,
+								i,
+							)) as IDataObject;
+							break;
+						case 'delete':
+							responseData =
+								resource === 'user'
+									? ((await nodeInstance.handleDeleteUserOperation(this, i)) as IDataObject)
+									: ((await nodeInstance.handleDeleteOperation(this, endpoint, i)) as IDataObject);
+							break;
 					}
 				} else if (resource === 'image') {
 					const endpoint = nodeInstance.resourceEndpoints['image'];

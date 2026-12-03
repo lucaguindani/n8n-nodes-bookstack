@@ -65,6 +65,12 @@ Resource: Attachment
 Resource: Comment
 - Get Many / Get / Create / Update / Delete
 
+Resource: User
+- Get Many / Get / Create / Update / Delete
+
+Resource: Role
+- Get Many / Get / Create / Update / Delete
+
 Resource: Global
 - Search / Audit Log / Get System Info
 
@@ -79,7 +85,7 @@ You need a BookStack API Token.
    - Token Secret
 4. Save and use in the node
 
-Required permission: The token inherits the permissions of the user who created it. Ensure that user can read/create/update intended entities. Audit Log requires permission to manage both users and system settings.
+Required permission: The token inherits the permissions of the user who created it. Ensure that user can read/create/update intended entities. Audit Log requires permission to manage both users and system settings. User operations require permission to manage users, and Role operations require permission to manage roles.
 
 ---
 ## Compatibility

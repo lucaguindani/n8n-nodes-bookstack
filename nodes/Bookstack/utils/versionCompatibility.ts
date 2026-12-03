@@ -6,6 +6,8 @@ export type BookstackVersion = number[];
  */
 export const FEATURE_MIN_VERSIONS: Record<string, string> = {
 	'attachment.*': 'v21.10',
+	'user.*': 'v22.02',
+	'role.*': 'v23.02',
 	'image.*': 'v23.05',
 	'comment.*': 'v25.11',
 	'global.search': 'v21.11',
