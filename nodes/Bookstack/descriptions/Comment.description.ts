@@ -13,11 +13,11 @@ export const commentOperations: INodeProperties[] = [
 			},
 		},
 		options: [
-			{ name: 'Create', value: 'create', action: 'Create a comment' },
-			{ name: 'Delete', value: 'delete', action: 'Delete a comment' },
-			{ name: 'Get', value: 'get', action: 'Get a comment' },
-			{ name: 'Get Many', value: 'getAll', action: 'Get many comments' },
-			{ name: 'Update', value: 'update', action: 'Update a comment' },
+			{ name: 'Create', value: 'create', action: 'Create' },
+			{ name: 'Delete', value: 'delete', action: 'Delete' },
+			{ name: 'Get', value: 'get', action: 'Get' },
+			{ name: 'Get Many', value: 'getAll', action: 'Get many' },
+			{ name: 'Update', value: 'update', action: 'Update' },
 		],
 		default: 'getAll',
 	},
@@ -102,17 +102,27 @@ export const commentFields: INodeProperties[] = [
 		description: 'Updated HTML content of the comment wrapped with a &lt;p&gt; tag',
 	},
 	{
-		displayName: 'Archived',
-		name: 'archived',
-		type: 'boolean',
+		displayName: 'Update Fields',
+		name: 'updateFields',
+		type: 'collection',
+		placeholder: 'Add Field',
 		displayOptions: {
 			show: {
 				resource: ['comment'],
 				operation: ['update'],
 			},
 		},
-		default: false,
-		description: 'Whether to archive the comment (only for top-level comments)',
+		default: {},
+		options: [
+			{
+				displayName: 'Archived',
+				name: 'archived',
+				type: 'boolean',
+				default: false,
+				description:
+					'Whether to archive the comment (only for top-level comments)',
+			},
+		],
 	},
 	// ─── List options (getAll) ────────────────────────────────────────────────
 	...listOperations.map((prop) => ({

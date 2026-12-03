@@ -96,7 +96,7 @@ export class Bookstack implements INodeType {
 		page: ['name', 'html', 'markdown', 'book_id', 'chapter_id', 'tags'],
 		chapter: ['name', 'description', 'book_id', 'tags'],
 		shelf: ['name', 'description', 'books', 'tags'],
-		comment: ['html', 'page_id', 'reply_to', 'archived'],
+		comment: ['html', 'page_id', 'reply_to'],
 	};
 
 	private buildRequestBody(
@@ -455,6 +455,14 @@ export class Bookstack implements INodeType {
 	) {
 		const id = context.getNodeParameter('id', itemIndex) as string;
 		const body = this.buildRequestBody(context, resource, itemIndex);
+
+		// Archived is only sent when added to Update Fields, so a text-only update keeps the current state
+		if (resource === 'comment') {
+			const updateFields = context.getNodeParameter('updateFields', itemIndex, {}) as IDataObject;
+			if (typeof updateFields.archived === 'boolean') {
+				body.archived = updateFields.archived;
+			}
+		}
 
 		return await bookstackApiRequest.call(context, 'PUT', `/${endpoint}/${id}`, body, {});
 	}
